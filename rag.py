@@ -23,6 +23,7 @@ NIVEL_RAZONAMIENTO = None if _nivel.lower() in ("", "ninguno", "none") else _niv
 LOTE = 50
 NEGOCIO = "Fisio Sants"
 DEBUG = True  # muestra cuánto tarda cada paso; ponlo en False al terminar
+MODO_DEMO = os.getenv("MODO_DEMO") == "1"  # respuestas simuladas, sin llamar a la IA
 
 INSTRUCCIONES = f"""Eres el asistente virtual de {NEGOCIO}, una clínica de fisioterapia.
 Hablas con clientes por chat. Reglas:
@@ -199,6 +200,29 @@ def mensaje_de_seguridad(texto):
     return None
 
 
+def buscar_palabras(consulta, indice, k=2):
+    """Búsqueda solo por palabras clave (sin API). Devuelve [] si no hay coincidencias."""
+    trozos = indice["trozos"]
+    bm25 = BM25Okapi([tokenizar(t["texto"]) for t in trozos])
+    puntos = bm25.get_scores(tokenizar(consulta))
+    if max(puntos) <= 0:
+        return []
+    orden = np.argsort(puntos)[::-1][:k]
+    return [{**trozos[i], "puntuacion": float(puntos[i])} for i in orden if puntos[i] > 0]
+
+
+def responder_simulado(mensaje, indice):
+    """Respuestas de pega para probar la interfaz sin gastar cuota."""
+    t = sin_acentos(mensaje)
+    if any(p in t for p in ("persona", "humano", "reserv", "cita", "hablar con")):
+        return "[SIMULADO] Claro, te paso con el equipo. [DERIVAR]", []
+    fragmentos = buscar_palabras(mensaje, indice)
+    if not fragmentos:
+        return "[SIMULADO] No tengo ese dato. ¿Te paso con el equipo? [DERIVAR]", []
+    f = fragmentos[0]
+    return f"[SIMULADO] Según «{f['fuente']}»: {f['texto'][:220]}...", fragmentos
+
+
 def responder(mensaje, indice, historial=None, k=6, cliente=None):
     """Responde al cliente. historial: lista de {"role": "user"/"assistant", "texto": ...}
     con los mensajes anteriores (sin incluir el actual)."""
@@ -207,6 +231,9 @@ def responder(mensaje, indice, historial=None, k=6, cliente=None):
     aviso = mensaje_de_seguridad(mensaje)
     if aviso:
         return aviso, []
+
+    if MODO_DEMO:
+        return responder_simulado(mensaje, indice)
 
     # Para buscar, uniremos el mensaje anterior del cliente con el actual,
     # así "¿y los sábados?" se entiende en su contexto.
