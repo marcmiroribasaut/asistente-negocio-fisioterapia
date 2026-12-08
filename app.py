@@ -24,14 +24,19 @@ if rag.MODO_DEMO:
     st.warning("Modo demo: respuestas simuladas, sin llamar a la IA.")
 
 for clave, valor in (("mensajes", []), ("preguntas", 0), ("pedir_datos", False),
-                     ("enviado", False), ("motivo", "")):
+                     ("ofrecer", False), ("enviado", False), ("motivo", "")):
     st.session_state.setdefault(clave, valor)
 
 with st.sidebar:
     if st.button("Nueva conversación"):
-        for clave in ("mensajes", "pedir_datos", "enviado", "motivo"):
+        for clave in ("mensajes", "pedir_datos", "ofrecer", "enviado", "motivo"):
             st.session_state.pop(clave, None)
         st.rerun()
+    if not st.session_state["enviado"] and st.button("Hablar con una persona"):
+        del_cliente = [m["texto"] for m in st.session_state["mensajes"] if m["role"] == "user"]
+        st.session_state["motivo"] = del_cliente[-1] if del_cliente else "(sin mensaje previo)"
+        st.session_state["pedir_datos"] = True
+        st.session_state["ofrecer"] = False
 
 
 @st.cache_resource(show_spinner="Cargando información del negocio...")
@@ -81,6 +86,7 @@ if pregunta:
         st.warning("Has llegado al límite de mensajes de esta demo.")
         st.stop()
 
+    st.session_state["ofrecer"] = False
     historial = list(st.session_state["mensajes"])
     st.session_state["mensajes"].append({"role": "user", "texto": pregunta})
     with st.chat_message("user"):
@@ -101,11 +107,11 @@ if pregunta:
         st.markdown(limpio)
 
     st.session_state["mensajes"].append({"role": "assistant", "texto": limpio})
-    if derivar and not st.session_state["enviado"]:
-        st.session_state["pedir_datos"] = True
+    if derivar and not st.session_state["enviado"] and not st.session_state["pedir_datos"]:
+        st.session_state["ofrecer"] = True
         st.session_state["motivo"] = pregunta
 
-# Formulario de contacto
+# Contacto con el equipo
 if st.session_state["enviado"]:
     st.success("¡Gracias! El equipo te contactará lo antes posible.")
 elif st.session_state["pedir_datos"]:
@@ -129,3 +135,8 @@ elif st.session_state["pedir_datos"]:
             st.session_state["enviado"] = True
             st.session_state["pedir_datos"] = False
             st.success("¡Gracias! El equipo te contactará lo antes posible.")
+elif st.session_state["ofrecer"]:
+    if st.button("📞 Sí, que me contacte el equipo"):
+        st.session_state["pedir_datos"] = True
+        st.session_state["ofrecer"] = False
+        st.rerun()
