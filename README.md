@@ -4,6 +4,9 @@ Asistente de chat en Python que responde preguntas de clientes usando **solo** l
  
 > **Proyecto educativo.** La clínica, sus precios y sus datos son ficticios. No es asesoramiento médico, no está desplegado y no debe usarse con datos reales de personas.
 
+<img width="938" height="502" alt="image" src="https://github.com/user-attachments/assets/0e258fb8-ec26-4c12-8601-93d505d02e36" />
+<img width="828" height="765" alt="image" src="https://github.com/user-attachments/assets/47ec4f66-95a3-4254-b1f7-643f8a4977e8" />
+
  
 ## Qué hace
  
